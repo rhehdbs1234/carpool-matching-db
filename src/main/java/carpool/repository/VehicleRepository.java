@@ -10,7 +10,10 @@ import java.util.Map;
 import java.util.Optional;
 import javax.sql.DataSource;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 
 /** DB 접근. SpringConfig에서 Bean 등록. */
 public class VehicleRepository {
@@ -32,7 +35,41 @@ public class VehicleRepository {
 
     /** 소유자와 차량번호 조건으로 조회. */
     public Optional<Vehicle> findVehicleByPlate(String memberId, String plate) {
-        throw new UnsupportedOperationException("TODO(여윤성): findVehicleByPlate 구현 필요");
+        if (memberId == null || memberId.isBlank()) {
+            throw new IllegalArgumentException("로그인한 회원ID는 필수입니다.");
+        }
+        if (plate == null || plate.isBlank()) {
+            return Optional.empty();
+        }
+
+        String sql = """
+                SELECT 차량번호, 차종, 좌석수, 색상, 등록일자, 회원ID
+                  FROM 차량
+                 WHERE 회원ID = ?
+                   AND 차량번호 = ?
+                """;
+        try {
+            List<Vehicle> result = jdbcTemplate.query(sql, vehicleRowMapper(), memberId, plate);
+            return result.stream().findAny();
+        } catch (DataAccessException e) {
+            throw new IllegalStateException("차량 정보 조회 중 DB 오류가 발생했습니다.", e);
+        }
+    }
+
+    private RowMapper<Vehicle> vehicleRowMapper() {
+        return (rs, rowNum) -> {
+            Vehicle vehicle = new Vehicle();
+            vehicle.setPlate(rs.getString("차량번호"));
+            vehicle.setModel(rs.getString("차종"));
+            vehicle.setSeats(rs.getInt("좌석수"));
+            vehicle.setColor(rs.getString("색상"));
+            Timestamp registeredAt = rs.getTimestamp("등록일자");
+            if (registeredAt != null) {
+                vehicle.setRegistrationDate(registeredAt.toLocalDateTime());
+            }
+            vehicle.setMemberId(rs.getString("회원ID"));
+            return vehicle;
+        };
     }
 
     /** 차량 소유자와 좌석수 및 기존 게시글 모집인원 확인 후 수정. JdbcTemplate; 반환값은 변경 건수. */
