@@ -5,10 +5,11 @@ package carpool.dto;
  * Oracle이 반환하는 결과 코드(0=승인 성공, 1/2/3/4/9/-1=실패/오류)와 메시지를 원형 그대로 보관한다.
  */
 public record ApprovalResult(
-        int code,
-        String message
+        int resultCode,
+        String resultMessage
 ) {
-    public boolean isSuccess() {
-        return code == 0;
+    /** 결과코드가 0이면 성공이다. */
+    public boolean success() {
+        return resultCode == 0;
     }
 }

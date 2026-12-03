@@ -4,22 +4,22 @@ import carpool.dto.ApplicationHistoryResult;
 import carpool.dto.ApplicationHistorySearchCondition;
 import carpool.dto.ApplicationResultRow;
 import carpool.dto.ApplicationStatusHistoryRow;
-import carpool.dto.ApprovalResult;
-import java.sql.CallableStatement;
+import carpool.dto.CarpoolDetailDto;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import javax.sql.DataSource;
 
+/** DB 접근. SpringConfig에서 Bean 등록. */
 public class CarpoolRepository {
     private final DataSource dataSource;
 
@@ -27,12 +27,14 @@ public class CarpoolRepository {
         this.dataSource = dataSource;
     }
 
+    /** 기존 검색 결과 record의 필드 및 순서 유지. */
     public record SearchResult(long postId, String departure, String destination,
                                LocalDateTime departureTime, String vehicleModel,
                                int fare, int remainingSeats, String status) {}
 
+    /** 기존 서명 유지. PreparedStatement 동적 SQL, 승인 인원 합계로 잔여석 계산. */
     public List<SearchResult> findCarpools(String departure, String destination,
-                                          LocalDate departureDate, String status) throws SQLException {
+                                           LocalDate departureDate, String status) throws SQLException {
         StringBuilder sql = new StringBuilder("""
                 SELECT p.게시글번호, p.출발지역명, p.도착지역명, p.출발일시, v.차종,
                        p.비용, p.모집인원 - NVL(a.승인인원, 0) AS 잔여좌석, p.게시상태
@@ -84,6 +86,7 @@ public class CarpoolRepository {
         }
     }
 
+    /** 기존 서명 유지. PreparedStatement 동적 SQL, 신청 결과와 상태 변경 이력 분리. */
     public ApplicationHistoryResult findHistory(String memberId,
                                                 ApplicationHistorySearchCondition condition) throws SQLException {
         if (memberId == null || memberId.isBlank()) {
@@ -158,20 +161,49 @@ public class CarpoolRepository {
         }
     }
 
-    public ApprovalResult callApproveProcedure(long applicationId, String driverId) throws SQLException {
-        if (driverId == null || driverId.isBlank()) {
-            throw new IllegalArgumentException("로그인한 운전자ID는 필수입니다.");
-        }
-        String sql = "{call SP_신청_승인(?, ?, ?, ?)}";
+    /** 게시글번호_SEQ로 번호 생성, 모집중 상태로 INSERT (JdbcTemplate). */
+    public long insertCarpool(
+            String memberId,
+            String vehiclePlate,
+            String departure,
+            String departureDetail,
+            String destination,
+            String destinationDetail,
+            LocalDateTime departureTime,
+            int capacity,
+            int fare
+    ) {
+        throw new UnsupportedOperationException("TODO(여윤성): insertCarpool 구현 필요");
+    }
 
-        try (Connection connection = dataSource.getConnection();
-             CallableStatement statement = connection.prepareCall(sql)) {
-            statement.setLong(1, applicationId);
-            statement.setString(2, driverId);
-            statement.registerOutParameter(3, Types.INTEGER);
-            statement.registerOutParameter(4, Types.VARCHAR);
-            statement.execute();
-            return new ApprovalResult(statement.getInt(3), statement.getString(4));
-        }
+    /** 게시글, 차량, 운전자, 승인 인원을 조합하여 상세 조회. */
+    public Optional<CarpoolDetailDto> findCarpoolById(long postId) {
+        throw new UnsupportedOperationException("TODO(여윤성): findCarpoolById 구현 필요");
+    }
+
+    /** 작성자 ID 조건으로 본인 게시글 조회. */
+    public List<CarpoolDetailDto> findCarpoolsByDriverId(String memberId) {
+        throw new UnsupportedOperationException("TODO(여윤성): findCarpoolsByDriverId 구현 필요");
+    }
+
+    /** 작성자와 모집중 상태 확인; 이미 승인된 인원보다 적게 모집할 수 없음. JdbcTemplate; 반환값은 변경 건수. */
+    public int updateCarpool(
+            String memberId,
+            long postId,
+            String vehiclePlate,
+            String departure,
+            String departureDetail,
+            String destination,
+            String destinationDetail,
+            LocalDateTime departureTime,
+            int capacity,
+            int fare
+    ) {
+        throw new UnsupportedOperationException("TODO(여윤성): updateCarpool 구현 필요");
+    }
+
+    /** 작성자·모집중 조건 UPDATE; 마감 트리거 동작. */
+    public int updateCarpoolStatus(String memberId, long postId, String status) {
+        throw new UnsupportedOperationException("TODO(여윤성): updateCarpoolStatus 구현 필요");
     }
 }
