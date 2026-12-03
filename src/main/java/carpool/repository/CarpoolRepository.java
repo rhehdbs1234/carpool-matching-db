@@ -10,6 +10,8 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -18,13 +20,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.sql.DataSource;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.SqlParameterValue;
 
 /** DB 접근. SpringConfig에서 Bean 등록. */
 public class CarpoolRepository {
     private final DataSource dataSource;
+    private final JdbcTemplate jdbcTemplate;
 
     public CarpoolRepository(DataSource dataSource) {
         this.dataSource = dataSource;
+        this.jdbcTemplate = new JdbcTemplate(dataSource);
     }
 
     /** 기존 검색 결과 record의 필드 및 순서 유지. */
@@ -173,7 +181,85 @@ public class CarpoolRepository {
             int capacity,
             int fare
     ) {
-        throw new UnsupportedOperationException("TODO(여윤성): insertCarpool 구현 필요");
+        if (memberId == null || memberId.isBlank()) {
+            throw new IllegalArgumentException("로그인한 회원ID는 필수입니다.");
+        }
+        if (vehiclePlate == null || vehiclePlate.isBlank()) {
+            throw new IllegalArgumentException("차량번호는 필수입니다.");
+        }
+        if (departure == null || departure.isBlank()) {
+            throw new IllegalArgumentException("출발 지역명은 필수입니다.");
+        }
+        if (destination == null || destination.isBlank()) {
+            throw new IllegalArgumentException("도착 지역명은 필수입니다.");
+        }
+        if (departureTime == null) {
+            throw new IllegalArgumentException("출발 일시는 필수입니다.");
+        }
+        if (capacity < 1) {
+            throw new IllegalArgumentException("모집 인원은 1명 이상이어야 합니다.");
+        }
+        if (fare < 0) {
+            throw new IllegalArgumentException("비용은 0원 이상이어야 합니다.");
+        }
+
+        String normalizedDeparture = departure.strip();
+        String normalizedDepartureDetail = normalizeOptionalText(departureDetail);
+        String normalizedDestination = destination.strip();
+        String normalizedDestinationDetail = normalizeOptionalText(destinationDetail);
+
+        String nextIdSql = "SELECT 게시글번호_SEQ.NEXTVAL FROM DUAL";
+        String insertSql = """
+                INSERT INTO 카풀게시글 (
+                    게시글번호, 출발지역명, 출발상세위치, 도착지역명, 도착상세위치,
+                    출발일시, 모집인원, 비용, 게시상태, 작성일시, 회원ID, 차량번호
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '모집중', SYSDATE, ?, ?)
+                """;
+        try {
+            Long postId = jdbcTemplate.queryForObject(nextIdSql, Long.class);
+            if (postId == null) {
+                throw new IllegalStateException("게시글 번호 생성에 실패했습니다.");
+            }
+            int inserted = jdbcTemplate.update(
+                    insertSql,
+                    postId,
+                    normalizedDeparture,
+                    new SqlParameterValue(Types.VARCHAR, normalizedDepartureDetail),
+                    normalizedDestination,
+                    new SqlParameterValue(Types.VARCHAR, normalizedDestinationDetail),
+                    new SqlParameterValue(Types.TIMESTAMP, Timestamp.valueOf(departureTime)),
+                    capacity,
+                    fare,
+                    memberId,
+                    vehiclePlate
+            );
+            if (inserted != 1) {
+                throw new IllegalStateException("카풀 게시글 등록에 실패했습니다.");
+            }
+            return postId;
+        } catch (DataIntegrityViolationException e) {
+            throw new IllegalArgumentException("운전자, 차량 또는 게시글 입력 정보가 올바르지 않습니다.", e);
+        } catch (DataAccessException e) {
+            if (e.getCause() instanceof SQLException sqlEx) {
+                if (sqlEx.getErrorCode() == 20011) {
+                    throw new IllegalArgumentException("본인이 등록한 차량만 게시글에 사용할 수 있습니다.", e);
+                }
+                if (sqlEx.getErrorCode() == 20012) {
+                    throw new IllegalArgumentException("모집 인원은 운전석을 뺀 좌석 수 이하여야 합니다.", e);
+                }
+                if (sqlEx.getErrorCode() == 20013) {
+                    throw new IllegalArgumentException("등록되지 않은 차량번호입니다.", e);
+                }
+            }
+            throw new IllegalStateException("카풀 게시글 등록 중 DB 오류가 발생했습니다.", e);
+        }
+    }
+
+    private static String normalizeOptionalText(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.strip();
     }
 
     /** 게시글, 차량, 운전자, 승인 인원을 조합하여 상세 조회. */
