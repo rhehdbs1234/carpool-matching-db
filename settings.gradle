@@ -1,0 +1,2 @@
+// Gradle 프로젝트 이름을 carpool로 통일합니다.
+rootProject.name = 'carpool'

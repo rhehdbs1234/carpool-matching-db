@@ -1,0 +1,15 @@
+# Gradle/IDE 빌드 산출물
+.gradle/
+build/
+.idea/
+*.iml
+out/
+*.class
+# 로컬 비밀정보
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+# Gradle Wrapper jar는 Git에 포함해야 함
+!gradle/wrapper/gradle-wrapper.jar
