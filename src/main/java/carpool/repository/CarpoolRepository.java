@@ -23,6 +23,7 @@ import javax.sql.DataSource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.SqlParameterValue;
 
 /** DB 접근. SpringConfig에서 Bean 등록. */
@@ -262,14 +263,70 @@ public class CarpoolRepository {
         return value.strip();
     }
 
+    private static final String CARPOOL_DETAIL_SELECT = """
+            SELECT p.게시글번호, p.출발지역명, p.출발상세위치, p.도착지역명, p.도착상세위치,
+                   p.출발일시, p.회원ID, m.이름, p.차량번호, v.차종, v.좌석수,
+                   d.면허인증상태, p.모집인원, NVL(a.승인인원, 0) AS 승인인원,
+                   p.모집인원 - NVL(a.승인인원, 0) AS 잔여좌석, p.비용, p.게시상태
+              FROM 카풀게시글 p
+              JOIN 차량 v ON v.차량번호 = p.차량번호
+              JOIN 개인회원 m ON m.회원ID = p.회원ID
+              JOIN 운전자 d ON d.회원ID = p.회원ID
+              LEFT JOIN (
+                  SELECT 게시글번호, SUM(탑승인원수) AS 승인인원
+                    FROM 카풀신청
+                   WHERE 신청상태 = '승인'
+                   GROUP BY 게시글번호
+              ) a ON a.게시글번호 = p.게시글번호
+            """;
+
     /** 게시글, 차량, 운전자, 승인 인원을 조합하여 상세 조회. */
     public Optional<CarpoolDetailDto> findCarpoolById(long postId) {
-        throw new UnsupportedOperationException("TODO(여윤성): findCarpoolById 구현 필요");
+        String sql = CARPOOL_DETAIL_SELECT + " WHERE p.게시글번호 = ?";
+        try {
+            List<CarpoolDetailDto> results = jdbcTemplate.query(sql, carpoolDetailRowMapper(), postId);
+            return results.stream().findAny();
+        } catch (DataAccessException e) {
+            throw new IllegalStateException("카풀 게시글 상세 조회 중 DB 오류가 발생했습니다.", e);
+        }
     }
 
     /** 작성자 ID 조건으로 본인 게시글 조회. */
     public List<CarpoolDetailDto> findCarpoolsByDriverId(String memberId) {
-        throw new UnsupportedOperationException("TODO(여윤성): findCarpoolsByDriverId 구현 필요");
+        if (memberId == null || memberId.isBlank()) {
+            throw new IllegalArgumentException("로그인한 회원ID는 필수입니다.");
+        }
+        String sql = CARPOOL_DETAIL_SELECT + " WHERE p.회원ID = ? ORDER BY p.출발일시 DESC, p.게시글번호 DESC";
+        try {
+            return jdbcTemplate.query(sql, carpoolDetailRowMapper(), memberId);
+        } catch (DataAccessException e) {
+            throw new IllegalStateException("본인 작성 카풀 게시글 조회 중 DB 오류가 발생했습니다.", e);
+        }
+    }
+
+    private RowMapper<CarpoolDetailDto> carpoolDetailRowMapper() {
+        return (rs, rowNum) -> {
+            Timestamp departureTimestamp = rs.getTimestamp("출발일시");
+            return new CarpoolDetailDto(
+                    rs.getLong("게시글번호"),
+                    rs.getString("출발지역명"),
+                    rs.getString("출발상세위치"),
+                    rs.getString("도착지역명"),
+                    rs.getString("도착상세위치"),
+                    departureTimestamp == null ? null : departureTimestamp.toLocalDateTime(),
+                    rs.getString("회원ID"),
+                    rs.getString("이름"),
+                    rs.getString("차량번호"),
+                    rs.getString("차종"),
+                    rs.getInt("좌석수"),
+                    rs.getString("면허인증상태"),
+                    rs.getInt("모집인원"),
+                    rs.getInt("승인인원"),
+                    rs.getInt("잔여좌석"),
+                    rs.getInt("비용"),
+                    rs.getString("게시상태")
+            );
+        };
     }
 
     /** 작성자와 모집중 상태 확인; 이미 승인된 인원보다 적게 모집할 수 없음. JdbcTemplate; 반환값은 변경 건수. */
