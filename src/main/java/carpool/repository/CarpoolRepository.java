@@ -4,11 +4,14 @@ import carpool.dto.ApplicationHistoryResult;
 import carpool.dto.ApplicationHistorySearchCondition;
 import carpool.dto.ApplicationResultRow;
 import carpool.dto.ApplicationStatusHistoryRow;
+import carpool.dto.ApprovalResult;
+import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -152,6 +155,23 @@ public class CarpoolRepository {
                 }
             }
             return new ApplicationHistoryResult(new ArrayList<>(applications.values()), statusHistories);
+        }
+    }
+
+    public ApprovalResult callApproveProcedure(long applicationId, String driverId) throws SQLException {
+        if (driverId == null || driverId.isBlank()) {
+            throw new IllegalArgumentException("로그인한 운전자ID는 필수입니다.");
+        }
+        String sql = "{call SP_신청_승인(?, ?, ?, ?)}";
+
+        try (Connection connection = dataSource.getConnection();
+             CallableStatement statement = connection.prepareCall(sql)) {
+            statement.setLong(1, applicationId);
+            statement.setString(2, driverId);
+            statement.registerOutParameter(3, Types.INTEGER);
+            statement.registerOutParameter(4, Types.VARCHAR);
+            statement.execute();
+            return new ApprovalResult(statement.getInt(3), statement.getString(4));
         }
     }
 }
