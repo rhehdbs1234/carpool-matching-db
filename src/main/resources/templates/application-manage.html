@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   운전자 신청 관리 | 카풀 매칭 관리 DB
+  </title>
+  <link href="../static/css/style.css" rel="stylesheet" th:href="@{/css/style.css}"/>
+ </head>
+ <body>
+  <div class="shell">
+   <aside id="sidebar">
+    <a class="brand" href="carpool-search.html" th:href="@{/carpools}">
+     <i>
+      C
+     </i>
+     카풀 매칭 관리
+    </a>
+    <nav aria-label="주 메뉴">
+     <div th:if="${currentUser == null}">
+      <div class="navlabel">공통</div>
+      <a class="navlink" href="login.html" th:href="@{/members/login}">로그인</a>
+      <a class="navlink" href="signup.html" th:href="@{/members/signup}">회원가입</a>
+     </div>
+     <div th:if="${currentUser != null}">
+      <div class="navlabel authenticated-label" th:class="'navlabel'">공통</div>
+      <a class="navlink" href="carpool-search.html" th:href="@{/carpools}">메인 및 카풀 검색</a>
+      <a class="navlink" href="mypage.html" th:href="@{/members/profile}">회원 정보 관리</a>
+     </div>
+     <div th:if="${currentUser != null and currentUser.driver}">
+      <div class="navlabel">운전자</div>
+      <a class="navlink" href="vehicle-manage.html" th:href="@{/vehicles}">차량 등록 및 관리</a>
+      <a class="navlink" href="carpool-form.html" th:href="@{/carpools/create}">카풀 게시글 등록</a>
+      <a class="navlink" href="carpool-manage.html" th:href="@{/carpools/my}">카풀 게시글 관리</a>
+      <a class="navlink active" aria-current="page" href="application-manage.html" th:href="@{/carpools/{id}/applications(id=${post.postId})}">운전자 신청 관리</a>
+     </div>
+     <div th:if="${currentUser != null and currentUser.rider}">
+      <div class="navlabel">탑승자</div>
+      <a class="navlink" href="carpool-detail.html" th:href="@{/carpools}" th:title="'카풀 검색 결과에서 상세 보기할 게시글을 선택하세요'">카풀 상세 및 신청</a>
+      <a class="navlink" href="application-result.html" th:href="@{/applications/history}">신청 결과 및 이력</a>
+     </div>
+    </nav>
+    <div class="aside-note">
+     <b>
+      DBP 팀 프로젝트
+     </b>
+     카풀 매칭 관리 DB
+    </div>
+   </aside>
+   <main>
+    <header>
+     <div>
+      CARPOOL / WEB APPLICATION
+     </div>
+     <div class="head-actions" th:if="${currentUser != null}">
+      <strong th:text="${currentUser.name} + ' 님'">
+      </strong>
+      <a class="button small" href="mypage.html" th:href="@{/members/profile}">
+       내 정보
+      </a>
+      <form class="inline-form" method="post" th:action="@{/members/logout}">
+       <button class="small" type="submit">
+        로그아웃
+       </button>
+      </form>
+     </div>
+    </header>
+    <div class="content">
+     <div class="eyebrow">
+      SCREEN 09
+     </div>
+     <h1>
+      운전자 신청 관리 화면
+     </h1>
+     <p class="sub">
+      운전자가 접수된 신청을 직접 승인·거절하고 모집 마감 결과를 확인하는 화면
+     </p>
+     <div class="note notice-success" role="status" th:if="${message != null and !#strings.isEmpty(message)}" th:text="${message}">
+     </div>
+     <div class="note notice-error" role="alert" th:if="${error != null and !#strings.isEmpty(error)}" th:text="${error}">
+     </div>
+     <section class="card">
+      <div class="bar">
+       <div>
+        <div class="route">
+         <span th:text="${post.departure}">
+         </span>
+         <span>
+          →
+         </span>
+         <span th:text="${post.destination}">
+         </span>
+        </div>
+        <p class="muted" th:text="${'게시글번호 ' + post.postId + ' · ' + #temporals.format(post.departureTime, 'yyyy-MM-dd HH:mm')}">
+        </p>
+       </div>
+       <span class="tag" th:classappend="${post.status == '대기' ? 'wait' : (post.status == '거절' ? 'no' : (post.status == '마감' ? 'closed' : ''))}" th:text="${post.status}">
+       </span>
+      </div>
+      <div class="stats">
+       <div class="stat">
+        <span>
+         모집 인원
+        </span>
+        <strong th:text="${post.capacity} + '명'">
+        </strong>
+       </div>
+       <div class="stat">
+        <span>
+         승인 인원
+        </span>
+        <strong th:text="${post.approvedCount} + '명'">
+        </strong>
+       </div>
+       <div class="stat">
+        <span>
+         잔여 좌석
+        </span>
+        <strong th:text="${post.remainingSeats} + '석'">
+        </strong>
+       </div>
+      </div>
+     </section>
+     <section class="card">
+      <div class="bar">
+       <h2>
+        접수된 신청 목록
+       </h2>
+       <span class="tag wait" th:text="${'대기 신청 ' + pendingCount + '건'}">
+       </span>
+      </div>
+      <div class="tablewrap">
+       <table>
+        <thead>
+         <tr>
+          <th scope="col">
+           신청번호
+          </th>
+          <th scope="col">
+           탑승자
+          </th>
+          <th scope="col">
+           인원
+          </th>
+          <th scope="col">
+           신청일시
+          </th>
+          <th scope="col">
+           요청사항
+          </th>
+          <th scope="col">
+           신청상태
+          </th>
+          <th scope="col">
+           처리
+          </th>
+         </tr>
+        </thead>
+        <tbody>
+         <tr th:each="a : ${applications}">
+          <td th:text="${a.applicationId}">
+          </td>
+          <td th:text="${a.riderName}">
+          </td>
+          <td th:text="${a.passengerCount + '명'}">
+          </td>
+          <td th:text="${a.appliedAt != null ? #temporals.format(a.appliedAt, 'yyyy-MM-dd HH:mm') : ''}">
+          </td>
+          <td th:text="${a.requestNote}">
+          </td>
+          <td>
+           <span class="tag" th:classappend="${a.status == '대기' ? 'wait' : (a.status == '거절' ? 'no' : (a.status == '마감' ? 'closed' : ''))}" th:text="${a.status}">
+           </span>
+          </td>
+          <td>
+           <div class="right-buttons" th:if="${a.status == '대기' and post.status == '모집중'}">
+            <details class="confirm-action">
+             <summary class="button small primary">
+              승인
+             </summary>
+             <form class="confirm-form" method="post" th:action="@{/applications/{id}/approve(id=${a.applicationId})}">
+              <p>
+               이 신청을 승인할까요?
+              </p>
+              <button class="small primary" type="submit">
+               승인 확인
+              </button>
+             </form>
+            </details>
+            <details class="confirm-action">
+             <summary class="button small danger">
+              거절
+             </summary>
+             <form class="confirm-form" method="post" th:action="@{/applications/{id}/reject(id=${a.applicationId})}">
+              <p>
+               이 신청을 거절할까요?
+              </p>
+              <button class="small danger" type="submit">
+               거절 확인
+              </button>
+             </form>
+            </details>
+           </div>
+           <span class="muted" th:unless="${a.status == '대기' and post.status == '모집중'}">
+            처리 완료
+           </span>
+          </td>
+         </tr>
+         <tr th:if="${applications == null or #lists.isEmpty(applications)}">
+          <td class="empty" colspan="7">
+           조회 결과가 없습니다.
+          </td>
+         </tr>
+        </tbody>
+       </table>
+      </div>
+     </section>
+     <section class="card">
+      <h3>
+       연쇄 처리 확인
+      </h3>
+      <div class="flow">
+       <span>
+        게시글 마감
+       </span>
+       <b>
+        →
+       </b>
+       <span>
+        대기 신청 자동 거절
+       </span>
+       <b>
+        →
+       </b>
+       <span>
+        신청상태이력 저장
+       </span>
+      </div>
+      <div class="note">
+       모집 인원이 충족되어 게시글이 마감되면 대기 신청이 자동 거절됩니다. 상태 변경 이력은 DB 트리거가 자동으로 기록합니다.
+      </div>
+      <h3 style="margin-top:18px">
+       해당 게시글의 상태 변경 이력
+      </h3>
+      <div class="tablewrap">
+       <table>
+        <thead>
+         <tr>
+          <th scope="col">
+           신청이력번호
+          </th>
+          <th scope="col">
+           신청번호
+          </th>
+          <th scope="col">
+           변경 전 상태
+          </th>
+          <th scope="col">
+           변경 후 상태
+          </th>
+          <th scope="col">
+           변경일시
+          </th>
+         </tr>
+        </thead>
+        <tbody>
+         <tr th:each="h : ${histories}">
+          <td th:text="${h.historyId}">
+          </td>
+          <td th:text="${h.applicationId}">
+          </td>
+          <td>
+           <span class="tag" th:classappend="${h.beforeStatus == '대기' ? 'wait' : (h.beforeStatus == '거절' ? 'no' : (h.beforeStatus == '마감' ? 'closed' : ''))}" th:text="${h.beforeStatus}">
+           </span>
+          </td>
+          <td>
+           <span class="tag" th:classappend="${h.afterStatus == '대기' ? 'wait' : (h.afterStatus == '거절' ? 'no' : (h.afterStatus == '마감' ? 'closed' : ''))}" th:text="${h.afterStatus}">
+           </span>
+          </td>
+          <td th:text="${h.changedAt != null ? #temporals.format(h.changedAt, 'yyyy-MM-dd HH:mm') : ''}">
+          </td>
+         </tr>
+         <tr th:if="${histories == null or #lists.isEmpty(histories)}">
+          <td class="empty" colspan="5">
+           조회 결과가 없습니다.
+          </td>
+         </tr>
+        </tbody>
+       </table>
+      </div>
+      <div class="actions">
+       <a class="button" href="carpool-manage.html" th:href="@{/carpools/my}">
+        내 게시글
+       </a>
+      </div>
+     </section>
+     <div class="foot">
+      <span>
+       카풀 매칭 관리 DB
+      </span>
+      <span>
+       DBP TEAM 8
+      </span>
+     </div>
+    </div>
+   </main>
+  </div>
+ </body>
+</html>
