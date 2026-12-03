@@ -13,3 +13,11 @@
 
 /* 정적 미리보기의 공통 메뉴 제목 중복 방지. 서버에서는 th:class가 navlabel로 변경됨. */
 .authenticated-label[th\:class] { display: none; }
+
+.aside-note {
+    display: none;
+}
+
+.foot {
+    display: none;
+}
