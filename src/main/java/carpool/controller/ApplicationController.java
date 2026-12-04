@@ -35,7 +35,7 @@ public class ApplicationController {
             RedirectAttributes ra
     ) {
         CurrentUser user = WebSupport.user(session);
-        if (WebSupport.notAllowed(user, "driver")) return WebSupport.denyPost(ra, user);
+        if (WebSupport.notAllowed(user, "rider")) return WebSupport.denyPost(ra, user);
         try {
             long applicationId =
                     applicationService.applyCarpool(user.memberId(), id, form);
@@ -118,7 +118,7 @@ public class ApplicationController {
     public String getMyApplications(HttpSession session, Model model) {
         CurrentUser user = WebSupport.user(session);
         WebSupport.page(session, model, user);
-        if (WebSupport.notAllowed(user, "driver")) return WebSupport.denyGet(session, user);
+        if (WebSupport.notAllowed(user, "rider")) return WebSupport.denyGet(session, user);
         ApplicationHistorySearchCondition condition = new ApplicationHistorySearchCondition(null, null, null, null);
         prepareHistory(model, condition);
         try {
@@ -141,7 +141,7 @@ public class ApplicationController {
     ) {
         CurrentUser user = WebSupport.user(session);
         WebSupport.page(session, model, user);
-        if (WebSupport.notAllowed(user, "driver")) return WebSupport.denyGet(session, user);
+        if (WebSupport.notAllowed(user, "rider")) return WebSupport.denyGet(session, user);
         ApplicationHistorySearchCondition condition = new ApplicationHistorySearchCondition(departure, destination, applicationDate, status);
         prepareHistory(model, condition);
         try {
