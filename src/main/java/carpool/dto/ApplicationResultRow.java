@@ -1,11 +1,11 @@
-// ApplicationResultRow.java — 담당: 여윤성
 package carpool.dto;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 
-/** 화면 10 신청 결과 1행 (기존 브랜치 규격) */
+/**
+ * 화면 10 첫 번째 표(내 카풀 신청 결과)의 1행 DTO.
+ * 상태 변경 이력이 아직 없는 '대기' 신청도 그대로 표현한다.
+ */
 public record ApplicationResultRow(
         long applicationId,
         String departure,
@@ -14,8 +14,9 @@ public record ApplicationResultRow(
         LocalDateTime appliedAt,
         String status
 ) {
-    /** 출발지와 도착지를 연결해 반환한다. */
     public String route() {
-        throw new UnsupportedOperationException("TODO(여윤성): route 구현 필요");
+        String from = departure == null ? "" : departure;
+        String to = destination == null ? "" : destination;
+        return from + " → " + to;
     }
 }
