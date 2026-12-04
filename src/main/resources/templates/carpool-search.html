@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--/*@thymesVar id="currentUser" type="carpool.dto.CurrentUser"*/-->
+<!--/*@thymesVar id="message" type="java.lang.String"*/-->
+<!--/*@thymesVar id="error" type="java.lang.String"*/-->
+<!--/*@thymesVar id="posts" type="java.util.List<carpool.repository.CarpoolRepository.SearchResult>"*/-->
  <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -144,27 +148,27 @@
      <section class="card" th:each="p : ${posts}">
       <div class="result">
        <div>
-        <span class="tag" th:classappend="${p.status == '대기' ? 'wait' : (p.status == '거절' ? 'no' : (p.status == '마감' ? 'closed' : ''))}" th:text="${p.status}">
+        <span class="tag" th:classappend="${p.status() == '대기' ? 'wait' : (p.status() == '거절' ? 'no' : (p.status() == '마감' ? 'closed' : ''))}" th:text="${p.status()}">
         </span>
         <div class="route">
-         <span th:text="${p.departure}">
+         <span th:text="${p.departure()}">
          </span>
          <span>
           →
          </span>
-         <span th:text="${p.destination}">
+         <span th:text="${p.destination()}">
          </span>
         </div>
-        <span class="muted" th:text="${#temporals.format(p.departureTime, 'yyyy-MM-dd HH:mm') + ' · ' + p.vehicleModel}">
+        <span class="muted" th:text="${#temporals.format(p.departureTime(), 'yyyy-MM-dd HH:mm') + ' · ' + p.vehicleModel()}">
         </span>
        </div>
        <div class="right">
-        <strong style="color:#0b877b" th:text="${'잔여 ' + p.remainingSeats + '석'}">
+        <strong style="color:#0b877b" th:text="${'잔여 ' + p.remainingSeats() + '석'}">
         </strong>
-        <p th:text="${#numbers.formatInteger(p.fare,1,'COMMA')} + '원 / 인'">
+        <p th:text="${#numbers.formatInteger(p.fare(),1,'COMMA')} + '원 / 인'">
         </p>
        </div>
-       <a class="button small" href="carpool-detail.html" th:href="@{/carpools/{id}(id=${p.postId})}">
+       <a class="button small" href="carpool-detail.html" th:href="@{/carpools/{id}(id=${p.postId()})}">
         상세 보기
        </a>
       </div>
