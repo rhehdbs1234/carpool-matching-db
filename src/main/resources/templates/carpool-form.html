@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--/*@thymesVar id="currentUser" type="carpool.dto.CurrentUser"*/-->
+<!--/*@thymesVar id="message" type="java.lang.String"*/-->
+<!--/*@thymesVar id="error" type="java.lang.String"*/-->
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   카풀 게시글 등록 및 수정 | 카풀 매칭 관리 DB
+  </title>
+  <link href="../static/css/style.css" rel="stylesheet" th:href="@{/css/style.css}"/>
+ </head>
+ <body>
+  <div class="shell">
+   <aside id="sidebar">
+    <a class="brand" href="carpool-search.html" th:href="@{/carpools}">
+     <i>
+      C
+     </i>
+     카풀 매칭 관리
+    </a>
+    <nav aria-label="주 메뉴">
+     <div th:if="${currentUser == null}">
+      <div class="navlabel">공통</div>
+      <a class="navlink" href="login.html" th:href="@{/members/login}">로그인</a>
+      <a class="navlink" href="signup.html" th:href="@{/members/signup}">회원가입</a>
+     </div>
+     <div th:if="${currentUser != null}">
+      <div class="navlabel authenticated-label" th:class="'navlabel'">공통</div>
+      <a class="navlink" href="carpool-search.html" th:href="@{/carpools}">메인 및 카풀 검색</a>
+      <a class="navlink" href="mypage.html" th:href="@{/members/profile}">회원 정보 관리</a>
+     </div>
+     <div th:if="${currentUser != null and currentUser.driver}">
+      <div class="navlabel">운전자</div>
+      <a class="navlink" href="vehicle-manage.html" th:href="@{/vehicles}">차량 등록 및 관리</a>
+      <a class="navlink active" aria-current="page" href="carpool-form.html" th:href="@{/carpools/create}">카풀 게시글 등록</a>
+      <a class="navlink" href="carpool-manage.html" th:href="@{/carpools/my}">카풀 게시글 관리</a>
+      <a class="navlink" href="application-manage.html" th:href="@{/carpools/my}" th:title="'내 게시글에서 신청 관리할 게시글을 선택하세요'">운전자 신청 관리</a>
+     </div>
+     <div th:if="${currentUser != null and currentUser.rider}">
+      <div class="navlabel">탑승자</div>
+      <a class="navlink" href="carpool-detail.html" th:href="@{/carpools}" th:title="'카풀 검색 결과에서 상세 보기할 게시글을 선택하세요'">카풀 상세 및 신청</a>
+      <a class="navlink" href="application-result.html" th:href="@{/applications/history}">신청 결과 및 이력</a>
+     </div>
+    </nav>
+    <div class="aside-note">
+     <b>
+      DBP 팀 프로젝트
+     </b>
+     카풀 매칭 관리 DB
+    </div>
+   </aside>
+   <main>
+    <header>
+     <div>
+      CARPOOL / WEB APPLICATION
+     </div>
+     <div class="head-actions" th:if="${currentUser != null}">
+      <strong th:text="${currentUser.name} + ' 님'">
+      </strong>
+      <a class="button small" href="mypage.html" th:href="@{/members/profile}">
+       내 정보
+      </a>
+      <form class="inline-form" method="post" th:action="@{/members/logout}">
+       <button class="small" type="submit">
+        로그아웃
+       </button>
+      </form>
+     </div>
+    </header>
+    <div class="content">
+     <div class="eyebrow">
+      SCREEN 05
+     </div>
+     <h1>
+      카풀 게시글 등록 및 수정 화면
+     </h1>
+     <p class="sub">
+      운전자가 등록 차량을 선택하고 카풀 모집 정보를 입력하는 화면
+     </p>
+     <div class="note notice-success" role="status" th:if="${message != null and !#strings.isEmpty(message)}" th:text="${message}">
+     </div>
+     <div class="note notice-error" role="alert" th:if="${error != null and !#strings.isEmpty(error)}" th:text="${error}">
+     </div>
+     <section class="card">
+      <div class="bar">
+       <h2 th:text="${editing ? '카풀 게시글 수정' : '카풀 게시글 등록'}">
+        카풀 게시글 등록
+       </h2>
+      </div>
+      <form id="carpoolForm" method="post" th:action="${editing} ? @{/carpools/{id}/update(id=${carpoolForm.postId})} : @{/carpools/create}">
+       <div class="grid">
+        <div class="field">
+         <label for="vehiclePlate">
+          사용 차량
+         </label>
+         <select id="vehiclePlate" name="vehiclePlate" required="">
+          <option value="">
+           차량 선택
+          </option>
+          <option th:each="v : ${vehicles}" th:selected="${v.plate == carpoolForm.vehiclePlate}" th:text="${v.plate + ' · ' + v.model + ' · 최대 ' + (v.seats - 1) + '명 모집'}" th:value="${v.plate}">
+          </option>
+         </select>
+        </div>
+        <div class="field">
+         <label for="maxSeats">
+          최대 모집 가능 인원
+         </label>
+         <input id="maxSeats" readonly="" value="차량 선택 목록에 표시"/>
+        </div>
+        <div class="field">
+         <label for="departure">
+          출발 지역명
+         </label>
+         <input id="departure" maxlength="30" name="departure" required="" th:value="${carpoolForm.departure}" type="text"/>
+        </div>
+        <div class="field">
+         <label for="departureDetail">
+          출발 상세 위치
+         </label>
+         <input id="departureDetail" maxlength="100" name="departureDetail" th:value="${carpoolForm.departureDetail}" type="text"/>
+        </div>
+        <div class="field">
+         <label for="destination">
+          도착 지역명
+         </label>
+         <input id="destination" maxlength="30" name="destination" required="" th:value="${carpoolForm.destination}" type="text"/>
+        </div>
+        <div class="field">
+         <label for="destinationDetail">
+          도착 상세 위치
+         </label>
+         <input id="destinationDetail" maxlength="100" name="destinationDetail" th:value="${carpoolForm.destinationDetail}" type="text"/>
+        </div>
+        <div class="field">
+         <label for="departureTime">
+          출발 일시
+         </label>
+         <input id="departureTime" name="departureTime" required="" th:value="${carpoolForm.departureTime != null ? #temporals.format(carpoolForm.departureTime, 'yyyy-MM-dd') + 'T' + #temporals.format(carpoolForm.departureTime, 'HH:mm') : ''}" type="datetime-local"/>
+        </div>
+        <div class="field">
+         <label for="capacity">
+          모집 인원
+         </label>
+         <input id="capacity" max="14" min="1" name="capacity" required="" step="1" th:min="${editing == true and approvedCount != null and approvedCount &gt; 1 ? approvedCount : 1}" th:value="${editing == true ? carpoolForm.capacity : 1}" type="number"/>
+        </div>
+        <div class="field">
+         <label for="fare">
+          비용 (1인당 원)
+         </label>
+         <input id="fare" max="9999999" min="0" name="fare" required="" step="1" th:value="${carpoolForm.fare}" type="number"/>
+        </div>
+        <div class="field">
+         <label for="postState">
+          게시상태
+         </label>
+         <input id="postState" readonly="" th:value="${editing == true ? postStatus : '모집중'}"/>
+        </div>
+       </div>
+       <div class="note">
+        서버에서 차량 소유 여부 및 모집 인원을 검증합니다. 게시글 수정 시 이미 승인된 인원보다 모집 인원을 줄일 수 없습니다.
+       </div>
+       <div class="actions">
+        <a class="button" href="carpool-manage.html" th:href="@{/carpools/my}">
+         취소
+        </a>
+        <button class="primary" th:text="${editing ? '수정 저장' : '게시글 등록'}" type="submit">
+         게시글 등록
+        </button>
+       </div>
+      </form>
+     </section>
+     <div class="foot">
+      <span>
+       카풀 매칭 관리 DB
+      </span>
+      <span>
+       DBP TEAM 8
+      </span>
+     </div>
+    </div>
+   </main>
+  </div>
+ </body>
+</html>

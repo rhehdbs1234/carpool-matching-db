@@ -15,49 +15,49 @@ public class SpringConfig {
     /** 회원 Repository 등록. */
     @Bean
     public MemberRepository memberRepository(JdbcTemplate jdbcTemplate) {
-        throw new UnsupportedOperationException("TODO(공동): memberRepository 구현 필요");
+        return new MemberRepository(jdbcTemplate);
     }
 
     /** 차량 Repository 등록. */
     @Bean
     public VehicleRepository vehicleRepository(JdbcTemplate jdbcTemplate) {
-        throw new UnsupportedOperationException("TODO(공동): vehicleRepository 구현 필요");
+        return new VehicleRepository(jdbcTemplate);
     }
 
     /** 기존 DataSource 생성자 유지. */
     @Bean
     public CarpoolRepository carpoolRepository(DataSource dataSource) {
-        throw new UnsupportedOperationException("TODO(공동): carpoolRepository 구현 필요");
+        return new CarpoolRepository(dataSource);
     }
 
     /** 신청 Repository 등록. */
     @Bean
     public ApplicationRepository applicationRepository(DataSource dataSource, JdbcTemplate jdbcTemplate) {
-        throw new UnsupportedOperationException("TODO(공동): applicationRepository 구현 필요");
+        return new ApplicationRepository(dataSource, jdbcTemplate);
     }
 
     /** BCryptPasswordEncoder 사용. */
     @Bean
     public PasswordEncoder passwordEncoder() {
-        throw new UnsupportedOperationException("TODO(공동): passwordEncoder 구현 필요");
+        return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
     }
 
     /** 회원 Service 등록. */
     @Bean
     public MemberService memberService(MemberRepository memberRepository, PasswordEncoder passwordEncoder) {
-        throw new UnsupportedOperationException("TODO(공동): memberService 구현 필요");
+        return new MemberService(memberRepository, passwordEncoder);
     }
 
     /** 차량 Service 등록. */
     @Bean
     public VehicleService vehicleService(VehicleRepository vehicleRepository) {
-        throw new UnsupportedOperationException("TODO(공동): vehicleService 구현 필요");
+        return new VehicleService(vehicleRepository);
     }
 
     /** 카풀 Service 등록. */
     @Bean
     public CarpoolService carpoolService(CarpoolRepository carpoolRepository, VehicleRepository vehicleRepository) {
-        throw new UnsupportedOperationException("TODO(공동): carpoolService 구현 필요");
+        return new CarpoolService(carpoolRepository, vehicleRepository);
     }
 
     /** 신청 Service 등록. */
@@ -66,7 +66,7 @@ public class SpringConfig {
             ApplicationRepository applicationRepository,
             CarpoolRepository carpoolRepository
     ) {
-        throw new UnsupportedOperationException("TODO(공동): applicationService 구현 필요");
+        return new ApplicationService(applicationRepository, carpoolRepository);
     }
 
 }

@@ -9,7 +9,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class CarpoolApplication {
     /** Spring Boot를 시작한다. */
     public static void main(String[] args) {
-        throw new UnsupportedOperationException("TODO(공동): main 구현 필요");
+        SpringApplication.run(CarpoolApplication.class, args);
     }
 
 }
