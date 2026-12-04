@@ -326,13 +326,14 @@ END;
    -------------------------------------------------------------------------- */
 
 -- 6-1. 개인회원
-INSERT INTO 개인회원 VALUES ('driver01', '1234', '김민준', TO_DATE('1999-03-14','YYYY-MM-DD'), '남', '010-1111-0001', 'driver01@example.com', '47285', '부산광역시 부산진구 중앙대로 680', '101동 1203호', TO_DATE('2026-09-01','YYYY-MM-DD'), 3);
-INSERT INTO 개인회원 VALUES ('driver02', '1234', '이서연', TO_DATE('2000-07-22','YYYY-MM-DD'), '여', '010-1111-0002', 'driver02@example.com', '47545', '부산광역시 연제구 중앙대로 1050', '302호',         TO_DATE('2026-09-03','YYYY-MM-DD'), 1);
-INSERT INTO 개인회원 VALUES ('rider01',  '1234', '박지훈', TO_DATE('2002-01-05','YYYY-MM-DD'), '남', '010-2222-0001', 'rider01@example.com',  '47286', '부산광역시 부산진구 서면로 30',   '5층',            TO_DATE('2026-09-10','YYYY-MM-DD'), 1);
-INSERT INTO 개인회원 VALUES ('rider02',  '1234', '최유나', TO_DATE('2003-05-17','YYYY-MM-DD'), '여', '010-2222-0002', 'rider02@example.com',  '47287', '부산광역시 부산진구 전포대로 210', '1201호',        TO_DATE('2026-09-12','YYYY-MM-DD'), 1);
-INSERT INTO 개인회원 VALUES ('rider03',  '1234', '정현우', TO_DATE('2002-11-30','YYYY-MM-DD'), '남', '010-2222-0003', 'rider03@example.com',  '47288', '부산광역시 부산진구 가야대로 760', '202호',         TO_DATE('2026-09-15','YYYY-MM-DD'), 3);
-INSERT INTO 개인회원 VALUES ('rider04',  '1234', '강수빈', TO_DATE('2004-02-09','YYYY-MM-DD'), '여', '010-2222-0004', 'rider04@example.com',  '47546', '부산광역시 연제구 과정로 120',    '3층',            TO_DATE('2026-09-20','YYYY-MM-DD'), 1);
-INSERT INTO 개인회원 VALUES ('rider05',  '1234', '윤태호', TO_DATE('2001-08-25','YYYY-MM-DD'), '남', '010-2222-0005', 'rider05@example.com',  '48094', '부산광역시 해운대구 해운대로 620', '808호',         TO_DATE('2026-10-01','YYYY-MM-DD'), 5);
+--      비밀번호는 웹 로그인(BCryptPasswordEncoder)용 BCrypt 해시 : 모든 샘플 계정 평문 비밀번호 = 1234
+INSERT INTO 개인회원 VALUES ('driver01', '$2a$10$8fbiU1x1ZuPOEBJihXCoaeqlZ0mHEZmoo/XTRE58kgp56if4IEQPi', '김민준', TO_DATE('1999-03-14','YYYY-MM-DD'), '남', '010-1111-0001', 'driver01@example.com', '47285', '부산광역시 부산진구 중앙대로 680', '101동 1203호', TO_DATE('2026-09-01','YYYY-MM-DD'), 3);
+INSERT INTO 개인회원 VALUES ('driver02', '$2a$10$8fbiU1x1ZuPOEBJihXCoaeqlZ0mHEZmoo/XTRE58kgp56if4IEQPi', '이서연', TO_DATE('2000-07-22','YYYY-MM-DD'), '여', '010-1111-0002', 'driver02@example.com', '47545', '부산광역시 연제구 중앙대로 1050', '302호',         TO_DATE('2026-09-03','YYYY-MM-DD'), 1);
+INSERT INTO 개인회원 VALUES ('rider01',  '$2a$10$8fbiU1x1ZuPOEBJihXCoaeqlZ0mHEZmoo/XTRE58kgp56if4IEQPi', '박지훈', TO_DATE('2002-01-05','YYYY-MM-DD'), '남', '010-2222-0001', 'rider01@example.com',  '47286', '부산광역시 부산진구 서면로 30',   '5층',            TO_DATE('2026-09-10','YYYY-MM-DD'), 1);
+INSERT INTO 개인회원 VALUES ('rider02',  '$2a$10$8fbiU1x1ZuPOEBJihXCoaeqlZ0mHEZmoo/XTRE58kgp56if4IEQPi', '최유나', TO_DATE('2003-05-17','YYYY-MM-DD'), '여', '010-2222-0002', 'rider02@example.com',  '47287', '부산광역시 부산진구 전포대로 210', '1201호',        TO_DATE('2026-09-12','YYYY-MM-DD'), 1);
+INSERT INTO 개인회원 VALUES ('rider03',  '$2a$10$8fbiU1x1ZuPOEBJihXCoaeqlZ0mHEZmoo/XTRE58kgp56if4IEQPi', '정현우', TO_DATE('2002-11-30','YYYY-MM-DD'), '남', '010-2222-0003', 'rider03@example.com',  '47288', '부산광역시 부산진구 가야대로 760', '202호',         TO_DATE('2026-09-15','YYYY-MM-DD'), 3);
+INSERT INTO 개인회원 VALUES ('rider04',  '$2a$10$8fbiU1x1ZuPOEBJihXCoaeqlZ0mHEZmoo/XTRE58kgp56if4IEQPi', '강수빈', TO_DATE('2004-02-09','YYYY-MM-DD'), '여', '010-2222-0004', 'rider04@example.com',  '47546', '부산광역시 연제구 과정로 120',    '3층',            TO_DATE('2026-09-20','YYYY-MM-DD'), 1);
+INSERT INTO 개인회원 VALUES ('rider05',  '$2a$10$8fbiU1x1ZuPOEBJihXCoaeqlZ0mHEZmoo/XTRE58kgp56if4IEQPi', '윤태호', TO_DATE('2001-08-25','YYYY-MM-DD'), '남', '010-2222-0005', 'rider05@example.com',  '48094', '부산광역시 해운대구 해운대로 620', '808호',         TO_DATE('2026-10-01','YYYY-MM-DD'), 5);
 
 -- 6-2. 운전자 / 탑승자
 INSERT INTO 운전자 VALUES ('driver01', '12-21-123456-01', '인증완료', 3);
