@@ -3,15 +3,10 @@ package carpool.controller;
 
 import carpool.domain.*;
 import carpool.dto.*;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import carpool.service.*;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.context.annotation.Profile;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -34,7 +29,19 @@ public class VehicleController {
             HttpSession session,
             Model model
     ) {
-        throw new UnsupportedOperationException("TODO(이태윤): getVehicles 구현 필요");
+        CurrentUser user = WebSupport.user(session);
+        WebSupport.page(session, model, user);
+        if (WebSupport.notAllowed(user, "driver")) return WebSupport.denyGet(session, user);
+        String memberId = user.memberId();
+        model.addAttribute("vehicles", List.of());
+        model.addAttribute("editVehicle", null);
+        try {
+            model.addAttribute("vehicles", vehicleService.getVehicles(memberId));
+            if (editPlate != null && !editPlate.isBlank()) model.addAttribute("editVehicle", vehicleService.getVehicle(memberId, editPlate));
+        } catch (RuntimeException e) {
+            model.addAttribute("error", WebSupport.error(e));
+        }
+        return "vehicle-manage";
     }
 
     /** 본인 차량 등록. 좌석수 2~15 확인. 반환 화면: redirect:/vehicles. */
@@ -47,7 +54,15 @@ public class VehicleController {
             HttpSession session,
             RedirectAttributes ra
     ) {
-        throw new UnsupportedOperationException("TODO(이태윤): registerVehicle 구현 필요");
+        CurrentUser user = WebSupport.user(session);
+        if (WebSupport.notAllowed(user, "driver")) return WebSupport.denyPost(ra, user);
+        try {
+            vehicleService.registerVehicle(user.memberId(), plate, model, seats, color);
+            ra.addFlashAttribute("message", "차량을 등록했습니다.");
+            return "redirect:/vehicles";
+        } catch (RuntimeException e) {
+            return WebSupport.fail(ra, e, "redirect:/vehicles");
+        }
     }
 
     /** 차량 소유자와 좌석수 및 기존 게시글 모집인원 확인 후 수정. 반환 화면: redirect:/vehicles. */
@@ -60,7 +75,15 @@ public class VehicleController {
             HttpSession session,
             RedirectAttributes ra
     ) {
-        throw new UnsupportedOperationException("TODO(이태윤): updateVehicle 구현 필요");
+        CurrentUser user = WebSupport.user(session);
+        if (WebSupport.notAllowed(user, "driver")) return WebSupport.denyPost(ra, user);
+        try {
+            vehicleService.updateVehicle(user.memberId(), id, model, seats, color);
+            ra.addFlashAttribute("message", "차량 정보를 수정했습니다.");
+            return "redirect:/vehicles";
+        } catch (RuntimeException e) {
+            return WebSupport.fail(ra, e, "redirect:/vehicles");
+        }
     }
 
 }
